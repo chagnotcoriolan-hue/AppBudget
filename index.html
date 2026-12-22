@@ -460,6 +460,21 @@
         </div>
         <div id="assetsListContainer" class="divide-y divide-slate-100"></div>
     </section>
+
+<!-- Évolution mensuelle du patrimoine -->
+    <section class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+                <h3 class="text-base font-bold text-slate-900">Évolution du patrimoine (6 derniers mois)</h3>
+                <p class="text-xs text-slate-500">Suivi mensuel cumulé des livrets, épargne entreprise et placements</p>
+            </div>
+        </div>
+        <div class="relative h-64 sm:h-72 w-full">
+            <canvas id="patrimoineTrendChart"></canvas>
+        </div>
+    </section>
+
+	
 </div>
 
 		
@@ -823,7 +838,8 @@
         let charts = {
             globalDoughnut: null,
             sectorDoughnut: null,
-            monthlyTrend: null
+            monthlyTrend: null,
+			assetTrend: null
         };
 
         // --- 2. PERSISTANCE LOCALSTORAGE ---
@@ -837,6 +853,9 @@
                 if (!state.data.categories || state.data.categories.length === 0) {
                     state.data.categories = [...DEFAULT_CATEGORIES];
                 }
+				if (!state.data.assetHistory || typeof state.data.assetHistory !== 'object') {
+					state.data.assetHistory = {};
+				}
                 if (!Array.isArray(state.data.incomes)) {
                     state.data.incomes = [];
                 }
@@ -856,6 +875,89 @@
     state.data = createDemoData();
     saveState();
 }
+
+function getTotalAssets() {
+    return (state.data.assets || []).reduce((sum, a) => sum + Number(a.amount || 0), 0);
+}
+
+function recordAssetHistorySnapshot(year = state.selectedYear, month = state.selectedMonth) {
+    if (!state.data.assetHistory || typeof state.data.assetHistory !== 'object') {
+        state.data.assetHistory = {};
+    }
+    const key = getMonthKey(year, month);
+    state.data.assetHistory[key] = getTotalAssets();
+}
+
+function renderPatrimoineChart() {
+    const canvas = document.getElementById('patrimoineTrendChart');
+    if (!canvas || typeof Chart === 'undefined') return;
+
+    const history = state.data.assetHistory || {};
+    const labels = [];
+    const values = [];
+    let lastKnown = null;
+
+    // Pré-remplit avec la dernière valeur connue antérieure à la fenêtre de 6 mois
+    const startRef = new Date(state.selectedYear, state.selectedMonth - 5, 1);
+    const startKey = getMonthKey(startRef.getFullYear(), startRef.getMonth());
+    Object.keys(history)
+        .filter(k => k < startKey)
+        .sort()
+        .forEach(k => { lastKnown = Number(history[k] || 0); });
+
+    for (let i = 5; i >= 0; i--) {
+        const d = new Date(state.selectedYear, state.selectedMonth - i, 1);
+        const key = getMonthKey(d.getFullYear(), d.getMonth());
+        labels.push(d.toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' }));
+
+        if (Object.prototype.hasOwnProperty.call(history, key)) {
+            lastKnown = Number(history[key] || 0);
+        } else if (i === 0 && lastKnown === null) {
+            lastKnown = getTotalAssets();
+        }
+        values.push(lastKnown ?? 0);
+    }
+
+    if (charts.assetTrend) charts.assetTrend.destroy();
+
+    charts.assetTrend = new Chart(canvas.getContext('2d'), {
+        type: 'line',
+        data: {
+            labels,
+            datasets: [{
+                label: 'Patrimoine total',
+                data: values,
+                borderColor: '#4f46e5',
+                backgroundColor: 'rgba(79, 70, 229, 0.12)',
+                fill: true,
+                tension: 0.3,
+                pointRadius: 4,
+                pointHoverRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: { grid: { display: false } },
+                y: {
+                    ticks: { callback: (val) => `${Number(val).toLocaleString('fr-FR')} €` },
+                    grid: { color: '#f1f5f9' }
+                }
+            },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: (ctx) => ` ${ctx.dataset.label} : ${formatEuro(ctx.parsed.y)}`
+                    }
+                }
+            }
+        }
+    });
+}
+
+		
 function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
@@ -1685,6 +1787,10 @@ document.getElementById('quickExpenseSection')?.classList.toggle('hidden', targe
 if (targetTab === 'analytics') {
     renderCharts();
 }
+if (targetTab === 'patrimoine') {
+    renderAssets();
+    renderPatrimoineChart();
+}
 lucide.createIcons();
             });
         });
@@ -1833,7 +1939,8 @@ lucide.createIcons();
 					monthlyIncomes: [],
                     fixedExpenses: [],
                     expenses: [],
-					assets: []
+					assets: [],
+					assetHistory: []
                 };
                 showToast('Toutes les données ont été vidées');
             }
@@ -1894,6 +2001,7 @@ function renderAssets() {
             </div>
         `;
     }).join('');
+	renderPatrimoineChart();
 }
 
 window.openAssetModal = function(id = null) {
@@ -1938,7 +2046,7 @@ document.getElementById('assetForm').addEventListener('submit', (e) => {
     } else {
         state.data.assets.push(payload);
     }
-
+	recordAssetHistorySnapshot()
     saveState();
     closeModal('assetModal');
     renderAssets();
@@ -1948,6 +2056,7 @@ document.getElementById('assetForm').addEventListener('submit', (e) => {
 
 window.deleteAsset = function(id) {
     state.data.assets = (state.data.assets || []).filter(a => a.id !== id);
+	recordAssetHistorySnapshot()
     saveState();
     renderAssets();
     lucide.createIcons();
@@ -2023,7 +2132,10 @@ function appliquerEtatBudget(cloudData) {
         monthlyIncomes: Array.isArray(cloudData.monthlyIncomes) ? cloudData.monthlyIncomes : [],
         fixedExpenses: Array.isArray(cloudData.fixedExpenses) ? cloudData.fixedExpenses : [],
         expenses: Array.isArray(cloudData.expenses) ? cloudData.expenses : [],
-		assets: Array.isArray(cloudData.assets) ? cloudData.assets : []
+		assets: Array.isArray(cloudData.assets) ? cloudData.assets : [],
+		assetHistory: cloudData.assetHistory && typeof cloudData.assetHistory === 'object'
+    	? cloudData.assetHistory
+    	: []
     };
     try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
