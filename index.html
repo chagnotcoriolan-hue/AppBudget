@@ -144,6 +144,10 @@
                         <i data-lucide="pie-chart" class="w-4 h-4"></i>
                         <span>Analyses</span>
                     </button>
+					<button data-tab="patrimoine" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+				    <i data-lucide="landmark" class="w-4 h-4"></i>
+				    <span>Patrimoine</span>
+				</button>
                 </nav>
 				<button id="authStatusBtn" type="button" title="État de la synchronisation cloud"
 				    class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-semibold text-slate-600 flex items-center gap-1.5 transition">
@@ -433,6 +437,32 @@
             </div>
         </div>
 
+<!-- ==================== ONGLET 4 : PATRIMOINE ==================== -->
+<div id="tab-patrimoine" class="tab-content hidden space-y-6">
+    <section class="bg-white rounded-2xl p-5 sm:p-6 border-2 border-brand-500/20 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Patrimoine total disponible</span>
+                <div id="totalPatrimoineValue" class="text-2xl sm:text-3xl font-extrabold text-brand-600 mt-0.5">0,00 €</div>
+                <p id="patrimoineCountLabel" class="text-xs text-slate-500 mt-1">0 compte / placement enregistré</p>
+            </div>
+            <button type="button" onclick="openAssetModal()" class="px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl shadow-xs transition flex items-center gap-2">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Ajouter un placement</span>
+            </button>
+        </div>
+    </section>
+
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="p-5 border-b border-slate-100">
+            <h3 class="text-base font-bold text-slate-900">Mes comptes &amp; placements</h3>
+            <p class="text-xs text-slate-500">Livret A, LDDS, PEE / PERCO, assurance-vie, compte courant...</p>
+        </div>
+        <div id="assetsListContainer" class="divide-y divide-slate-100"></div>
+    </section>
+</div>
+
+		
     </main>
 		
 
@@ -450,6 +480,10 @@
             <i data-lucide="pie-chart" class="w-5 h-5 mb-0.5"></i>
             <span class="text-[11px] font-medium">Analyses</span>
         </button>
+		<button data-tab="patrimoine" class="nav-btn flex-1 flex flex-col items-center justify-center py-1 text-slate-500">
+	    <i data-lucide="landmark" class="w-5 h-5 mb-0.5"></i>
+	    <span class="text-[11px] font-medium">Patrimoine</span>
+		</button>
     </nav>
 
     <!-- ==================== MODALE : ÉDITION DÉPENSE COURANTE ==================== -->
@@ -654,6 +688,55 @@
         </div>
     </div>
 
+<!-- ==================== MODALE : PATRIMOINE ==================== -->
+<div id="assetModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
+        <div class="flex items-center justify-between">
+            <h3 id="assetModalTitle" class="text-lg font-bold text-slate-900">Ajouter un placement</h3>
+            <button type="button" onclick="closeModal('assetModal')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <form id="assetForm" class="space-y-4">
+            <input type="hidden" id="assetId">
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Nom du compte / placement *</label>
+                <input type="text" id="assetName" required placeholder="Ex: Livret A, PEE Entreprise, LDDS..."
+                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 outline-none focus:ring-2 focus:ring-brand-500">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Catégorie</label>
+                    <select id="assetType" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 outline-none focus:ring-2 focus:ring-brand-500">
+                        <option value="Livret réglementé">Livret réglementé</option>
+                        <option value="Épargne entreprise">Épargne entreprise</option>
+                        <option value="Assurance-vie">Assurance-vie</option>
+                        <option value="Bourse / PEA">Bourse / PEA</option>
+                        <option value="Compte courant">Compte courant</option>
+                        <option value="Autre">Autre</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Solde actuel (€) *</label>
+                    <input type="number" step="0.01" min="0" id="assetAmount" required placeholder="0.00"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-900 outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Établissement / Banque (optionnel)</label>
+                <input type="text" id="assetBank" placeholder="Ex: BoursoBank, Amundi, Crédit Agricole..."
+                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 outline-none focus:ring-2 focus:ring-brand-500">
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeModal('assetModal')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Annuler</button>
+                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-xs">Enregistrer</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+	
+	
     <!-- ==================== TOAST NOTIFICATION ==================== -->
     <div id="toast" class="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-50 transform translate-y-16 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium">
         <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
@@ -760,6 +843,9 @@
                 if (!Array.isArray(state.data.monthlyIncomes)) {
                     state.data.monthlyIncomes = [];
                 }
+				if (!Array.isArray(state.data.assets)) {
+    				state.data.assets = [];
+				}
                 return;
             }
         }
@@ -861,6 +947,7 @@ function renderAll() {
     renderCategoryPills();
     renderExpensesList();
     renderRecurringLists();
+	renderAssets();
     if (state.activeTab === 'analytics') {
         renderCharts();
     }
@@ -1745,7 +1832,8 @@ lucide.createIcons();
                     incomes: [],
 					monthlyIncomes: [],
                     fixedExpenses: [],
-                    expenses: []
+                    expenses: [],
+					assets: []
                 };
                 showToast('Toutes les données ont été vidées');
             }
@@ -1760,6 +1848,113 @@ lucide.createIcons();
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
             }[m]));
         }
+
+function renderAssets() {
+    const container = document.getElementById('assetsListContainer');
+    const totalEl = document.getElementById('totalPatrimoineValue');
+    const countEl = document.getElementById('patrimoineCountLabel');
+    if (!container || !totalEl || !countEl) return;
+
+    const assets = state.data.assets || [];
+    const total = assets.reduce((sum, a) => sum + Number(a.amount || 0), 0);
+
+    totalEl.textContent = formatEuro(total);
+    countEl.textContent = `${assets.length} ${assets.length > 1 ? 'comptes / placements enregistrés' : 'compte / placement enregistré'}`;
+
+    if (assets.length === 0) {
+        container.innerHTML = `<div class="p-8 text-center text-sm text-slate-400">Aucun placement enregistré.</div>`;
+        return;
+    }
+
+    container.innerHTML = assets.map(asset => {
+        const updatedLabel = asset.updatedAt
+            ? new Date(asset.updatedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+            : '';
+        return `
+            <div class="p-4 sm:p-5 flex items-start justify-between gap-3 hover:bg-slate-50/60 transition">
+                <div class="min-w-0 space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-brand-50 text-brand-700">${escapeHTML(asset.type || 'Autre')}</span>
+                        ${asset.bank ? `<span class="text-xs text-slate-400">${escapeHTML(asset.bank)}</span>` : ''}
+                        ${updatedLabel ? `<span class="text-[11px] text-slate-400">• Màj ${updatedLabel}</span>` : ''}
+                    </div>
+                    <p class="text-sm font-bold text-slate-900 break-words">${escapeHTML(asset.name)}</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-sm sm:text-base font-extrabold text-slate-900 tabular-nums">${formatEuro(asset.amount)}</span>
+                    <button type="button" onclick="openAssetModal('${asset.id}')" title="Mettre à jour"
+                        class="p-1.5 text-slate-400 hover:text-brand-600 rounded-lg hover:bg-brand-50 transition">
+                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" onclick="deleteAsset('${asset.id}')" title="Supprimer"
+                        class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+window.openAssetModal = function(id = null) {
+    document.getElementById('assetId').value = '';
+    document.getElementById('assetName').value = '';
+    document.getElementById('assetType').value = 'Livret réglementé';
+    document.getElementById('assetAmount').value = '';
+    document.getElementById('assetBank').value = '';
+    document.getElementById('assetModalTitle').textContent = 'Ajouter un placement';
+
+    if (id) {
+        const asset = (state.data.assets || []).find(a => a.id === id);
+        if (asset) {
+            document.getElementById('assetModalTitle').textContent = 'Mettre à jour le solde';
+            document.getElementById('assetId').value = asset.id;
+            document.getElementById('assetName').value = asset.name;
+            document.getElementById('assetType').value = asset.type || 'Autre';
+            document.getElementById('assetAmount').value = asset.amount;
+            document.getElementById('assetBank').value = asset.bank || '';
+        }
+    }
+    openModal('assetModal');
+};
+
+document.getElementById('assetForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!Array.isArray(state.data.assets)) state.data.assets = [];
+
+    const id = document.getElementById('assetId').value;
+    const payload = {
+        id: id || 'asset-' + Date.now(),
+        name: document.getElementById('assetName').value.trim(),
+        type: document.getElementById('assetType').value,
+        amount: parseFloat(document.getElementById('assetAmount').value) || 0,
+        bank: document.getElementById('assetBank').value.trim(),
+        updatedAt: new Date().toISOString()
+    };
+
+    if (id) {
+        const idx = state.data.assets.findIndex(a => a.id === id);
+        if (idx !== -1) state.data.assets[idx] = payload;
+    } else {
+        state.data.assets.push(payload);
+    }
+
+    saveState();
+    closeModal('assetModal');
+    renderAssets();
+    lucide.createIcons();
+    showToast(id ? 'Solde mis à jour' : 'Placement ajouté');
+});
+
+window.deleteAsset = function(id) {
+    state.data.assets = (state.data.assets || []).filter(a => a.id !== id);
+    saveState();
+    renderAssets();
+    lucide.createIcons();
+    showToast('Placement supprimé');
+};
+
+		
 
         // --- 10. INITIALISATION ---
         window.addEventListener('DOMContentLoaded', () => {
@@ -1827,7 +2022,8 @@ function appliquerEtatBudget(cloudData) {
         incomes: Array.isArray(cloudData.incomes) ? cloudData.incomes : [],
         monthlyIncomes: Array.isArray(cloudData.monthlyIncomes) ? cloudData.monthlyIncomes : [],
         fixedExpenses: Array.isArray(cloudData.fixedExpenses) ? cloudData.fixedExpenses : [],
-        expenses: Array.isArray(cloudData.expenses) ? cloudData.expenses : []
+        expenses: Array.isArray(cloudData.expenses) ? cloudData.expenses : [],
+		assets: Array.isArray(cloudData.assets) ? cloudData.assets : []
     };
     try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
